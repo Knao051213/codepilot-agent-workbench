@@ -1,105 +1,79 @@
-# CodePilot · Python 仓库修复工作台
+# CodePilot · Python 代码修复助手
 
-输入缺陷描述，CodePilot 在项目副本上运行 pytest，用失败日志检索函数和关联代码，再由 DeepSeek Flash 提交跨文件修改。你可以切换单次生成、工具调用与独立审查三种策略，在本机检查每一份补丁。
+**Python 项目的测试没通过，却不知道该改哪几行？** 选择项目目录，写下你期望的结果。CodePilot 会根据报错找到相关代码，让 AI 在副本上尝试修复，再运行测试验证改动。
 
-完整的开发路径、模块说明、复现实验和面试讲解见 [开发与复现手册](开发与复现手册.md)。
+验收通过后，你可以下载一份**补丁**，里面逐行列出了哪些代码要删、哪些要加。是否采用由你决定，CodePilot 不会改写原项目。
 
-![CodePilot 工作台，展示订单价格匹配和分组累加两个文件的改动](docs/workbench.png)
+[看一个修复案例](#修复案例) · [启动工作台](#启动工作台) · [修复自己的项目](#修复自己的项目) · [查看评测结果](#三种修复方式怎么选) · [命令行与实现细节](docs/使用指南.md)
 
-## 先体验，再运行
+## 能做什么
 
-Windows 下双击 **start.cmd**。需要 [uv](https://github.com/astral-sh/uv)，脚本使用 Python 3.12 并按锁文件安装依赖。第一次可能需要联网。按回车跳过密钥即可浏览已记录的结果。启动脚本自动选择本机可用端口，按 Ctrl+C 关闭。若终端已经配置 `DEEPSEEK_API_KEY`，则自动使用。
+| 你想做什么 | 在工作台里怎么做 | 你会看到什么 |
+| --- | --- | --- |
+| 找出报错和哪段代码有关 | 导入目录，点「检索代码」，输入函数名或报错关键词 | 相关文件、函数、行号和源码片段，搜索在本机完成 |
+| 让 AI 尝试修复 Bug | 写下预期行为，点「运行修复」 | 失败的测试、AI 读取的代码、一个或多个文件的改动，以及复测结果 |
+| 检查并下载补丁 | 对照「原始文件」和「修改对比」 | 红色是删除的行，绿色是新增的行。验收通过后可下载 `fix.patch` |
+| 比较不同修复方式 | 在「评测对比」里点开同一道题的不同结果 | 可以回放 10 个案例的 30 次运行，对照每一步操作、耗时和模型用量 |
 
-1. 在「修复工作台」选择「重复商品结算错误」。展开左边的失败记录，观察同一 SKU 的数量被覆盖，商品编码未归一化导致查价失败。
-2. 查看「原始文件」「检索结果」「修改对比」，检查两个文件里的改动。点击「下载补丁」保存可用于 Git 的统一差异文件。
-3. 切到「评测对比」。点击任何一个结果可以打开该次执行的回放。此页面展示随包附带的实验记录，后续新运行保存到 runs 目录。
-4. 「入门实验」保留了 v0.1 的手写 Agent 循环与三个简单案例，仅在可信内置样例中用本机 pytest 验证固定运算符替换。
+## 修复案例
 
-**导入自己的项目**时选择目录，填写带有函数名、异常或复现步骤的问题描述。按「检索代码」可在本机查找片段。点击「运行修复」并确认才调用 [DeepSeek](https://api-docs.deepseek.com/zh-cn/)，会产生模型费用。如果启动时没有配置密钥，可在确认框中仅为这次请求输入。客户端没有持久化密钥，服务不会将其写入评测记录。
+**同一种茶，先买 2 件，再买 3 件，为什么结算时只算了 3 件？**
 
-真实运行和补丁复验需要 Docker 的 Linux 容器引擎。新电脑第一次使用请启动 Docker Desktop，在项目根目录运行以下命令构建测试镜像。复验另需 Git。
+订单里两行商品的编码分别是 `"Tea"` 和 `" tea "`。程序认出了它们是同一种商品，却用后一次的数量覆盖了前一次。另一个测试还发现，价目表里的编码多一个空格，结算就会报错。
 
-```powershell
-uv sync --frozen --python 3.12
-docker build -t codepilot-pytest:1 sandbox
-uv run --frozen python -m codepilot web --port 8766
+| 出错的位置 | 修复前 | CodePilot 生成的改动 |
+| --- | --- | --- |
+| `shop/labels.py` 统计数量 | 后来的 3 件覆盖了原来的 2 件 | 把同一商品的数量累加，得到 **5 件** |
+| `shop/invoice.py` 查找单价 | 订单中的 `"Milk"` 匹配不到价目表中的 `" milk"` | 查价前统一去掉两端空格、转成大写，2 件 × 15 分 = **30 分** |
+
+修复前，4 项测试只通过了 2 项。改完这两个文件，**原有的 4 项测试全部通过**。最后再用两项 AI 没见过的测试检查混合商品的总价和商品顺序，结果是 **6/6 通过**。[查看这次运行的完整记录](study/invoice-team.jsonl)
+
+![订单修复回放。左侧是失败测试和修复过程，右侧是两个文件的逐行改动、验收结果和审查意见](docs/workbench.png)
+
+## 启动工作台
+
+**看回放和搜索代码无需 API Key，也无需 Docker。** 先安装 [uv](https://github.com/astral-sh/uv)，首次启动需要联网下载依赖。
+
+- **Windows** 用户可以从仓库的 **Code → Download ZIP** 下载并解压，双击 `start.cmd`。如果提示输入密钥，直接按回车，浏览器会自动打开。
+- **使用命令行** 时，在终端运行下面三行，再打开 [本机工作台](http://127.0.0.1:8766)。按 `Ctrl+C` 停止服务。
+
+```bash
+git clone https://github.com/Knao051213/codepilot-agent-workbench.git
+cd codepilot-agent-workbench
+uv run --frozen --python 3.12 python -m codepilot web --port 8766
 ```
 
-然后打开 http://127.0.0.1:8766 。镜像不可用时，仓库模式会停止，不会用宿主机执行导入的项目。
+第一次打开，选「重复商品结算错误」，展开左侧的「复现失败测试」，再看右侧的「修改对比」。切到「评测对比」可以回放其他案例，例如金额舍入出错、配送时段合并错误或检索结果重复计分。
 
-## 不调用模型就能做的实验
+想亲手试试？[生成一个带 Bug 的订单项目](docs/使用指南.md#练习定位一处错误)，用报错里的函数名查找出错的那一行。这个练习也不需要密钥。
 
-```powershell
-# 在新目录里生成一份带缺陷的订单项目
-uv run --frozen python -m codepilot sample invoice ./runs/shop-bug
-uv run --frozen python -m codepilot search ./runs/shop-bug "charge group_lines"
+## 修复自己的项目
 
-# 把历史补丁应用到全新副本中，使用 Docker 重新验收
-uv run --frozen python -m codepilot verify --task invoice --variant team
-uv run --frozen python -m codepilot verify --task all --variant all
-```
+适合**已有 pytest 测试、能稳定复现错误的小型 Python 项目**。pytest 是运行 Python 自动化测试的工具。如果已有测试全部通过，CodePilot 会停止，不会请求 AI 改代码。
 
-上述 sample 命令只在目标目录不存在时创建。工作台的「导入目录」可以选择生成的 shop-bug。运行 verify 不会改写这个目录。如果希望对某个下载的补丁另行核对，请在对应原始仓库运行 `git apply --check 补丁文件路径`。下载补丁后应先读差异，再决定是否采用。
+1. 启动 Docker 的 Linux 容器引擎，在 CodePilot 根目录执行一次 `docker build -t codepilot-pytest:1 sandbox`。
+2. 点「导入目录」，选择包含源码和测试的项目根目录。写清函数名、出错的输入和预期结果，例如“`group_lines` 收到同一商品的 2 件和 3 件时应返回 5 件，现在只返回 3 件”。
+3. 选择修复方式，点「运行修复」，在确认框输入 DeepSeek API Key，或提前配置环境变量 `DEEPSEEK_API_KEY`。
+4. 查看测试和逐行改动。通过验收后点「下载补丁」，在原项目中用 `git apply --check 补丁文件路径` 检查能否应用。这条命令只检查，不会写入文件。
 
-## 调用真实模型
+> **数据与费用** · 真实修复会把问题描述、文件名、相关源码和测试日志发送到 DeepSeek，按模型用量计费。请只导入有权分享且已移除密钥和隐私数据的代码。自选项目依赖你已有的测试，内置案例才有额外验收题。
 
-在终端配置好环境变量 `DEEPSEEK_API_KEY` 后再运行。第一条命令会将题目、文件名、部分源码及 pytest 结果发送到模型服务。第二条会运行 30 个付费任务，提交前请检查成本。默认 bench 只运行 invoice 的 team 模式。
+默认测试镜像只有 Python 3.12、pytest 和它的依赖。项目最多 400 个 Python 文件、总计 2 MB。需要数据库、第三方框架或外部数据文件的项目，请先查看[支持范围与运行限制](docs/使用指南.md#支持范围与运行限制)。
 
-```powershell
-uv run --frozen python -m codepilot repair ./runs/shop-bug --issue "SKU 应忽略大小写和首尾空格，重复 SKU 的数量要累加并匹配目录价格" --variant team --send-to-deepseek
-uv run --frozen python -m codepilot bench --task all --variant all
-```
+## 三种修复方式怎么选
 
-在 `runs/<运行编号>/trace.jsonl` 中查看事件，只有验收通过才有 `fix.patch`。批量运行的汇总在 `runs/bench-*/scores.json`。运行记录可能含有代码片段和报错，请留在本机。发布代码时不要包含 runs、.env 或 .venv。
+| 方式 | AI 会做什么 | 通过任务 | 平均耗时 | 平均 Token 用量 |
+| --- | --- | ---: | ---: | ---: |
+| 单次生成 `once` | 根据最初找到的代码直接提交一次修改 | 10/10 | 5.79 秒 | 1,992 |
+| 单 Agent `agent` | 可以继续搜索、读取文件，根据失败反馈重试 | 10/10 | 8.23 秒 | 4,544 |
+| 修复 + 独立审查 `team` | 测试通过后，让同一模型在新对话里检查补丁，发现问题可驳回 | 10/10 | 10.38 秒 | 6,371 |
 
-## 实验与结论
+在这组小任务里，**单次生成最省时，模型用量也最低**。需要 AI 自己补查代码时可以选单 Agent，想看到第二份审查意见时可以选独立审查。在「评测对比」里点「导出数据」可以下载每次运行的成绩。
 
-模型为 deepseek-flash。订单和检索两个自建 Python 项目分别包含五道独立缺陷。每道题使用同一份初始仓库、公开失败日志、检索结果和验收方式，三种策略各运行一次。所有记录都包括使用相同模型和测试框架产生的运行时间。原始数据见 [scores.json](study/scores.json)，每次执行的 JSONL 文件与之同目录。
+数据来自 DeepSeek Flash 在两个自建项目上的 10 道题，每种方式每题运行一次。三组都在第一次提交补丁时通过。这批样例没有体现出额外审查能提高通过率，也不能用来预测其他仓库的成功率。[原始数据](study/scores.json) · [复验方法](docs/使用指南.md#复验保存的补丁)
 
-| 策略 | 通过任务 | 平均耗时 | 平均 Token | 请求总数 |
-|---|---:|---:|---:|---:|
-| once · 从初始检索片段一次生成 | 10/10 | 5.79 秒 | 1,992 | 10 |
-| agent · 主动查代码，可根据失败反馈重试 | 10/10 | 8.23 秒 | 4,544 | 21 |
-| team · 另起独立上下文审查，可驳回 | 10/10 | 10.38 秒 | 6,371 | 31 |
+## 继续了解
 
-三组共 62 次模型请求、129,067 个 Token。三组都在首次提交补丁时通过，没有观察到额外审查带来的通过率提升。单次生成在这批任务上平均用量更低。所有组都使用检索，因此这组实验也无法单独验证检索的收益。10 道题规模小，且每个组合只跑一次，不能用来估算复杂仓库的修复成功率。拒绝与重试分支另用模拟接口覆盖。
-
-每道内置题的验收测试独立保存在评测模块里，不参与检索和模型输入。导入自选项目时只复跑目录内可发现的测试，不会自动创建独立验收题。
-
-## 工程结构与开源来源
-
-| 模块 | 实现 |
-|---|---|
-| [pipeline.py](codepilot/pipeline.py) | 基于 [PocketFlow](https://github.com/The-Pocket/PocketFlow) 0.0.3 的 Node 和 Flow 实现复现、检索、生成、测试、审查、验收六个节点。修复与审查共用 Flash，消息上下文相互独立 |
-| [repository.py](codepilot/repository.py) | AST 顶层符号切分，每片最多 64 行。使用 [BM25S](https://github.com/xhluca/bm25s) 0.3.17 做词项检索，叠加字符三元组余弦相似度与符号命中。权重 0.58、0.27、0.15 是经验设置。没有使用神经网络嵌入 |
-| [sandbox.py](codepilot/sandbox.py) | 只读挂载新副本，禁网，非 root，1 CPU、384 MiB 内存、64 个进程上限、35 秒超时，日志只保留尾部 |
-| [benchmark.py](codepilot/benchmark.py)、[rag_tasks.py](codepilot/rag_tasks.py) | 在两个正常样例上注入独立缺陷，记录逐题数据，再由 [verify.py](codepilot/verify.py) 用 Git 和 Docker 复验 |
-| [studio.py](codepilot/studio.py) | FastAPI 本机服务，通过 NDJSON 流显示任务，支持中途请求停止 |
-| [mcp_server.py](codepilot/mcp_server.py) | 使用 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) 提供三个只读 stdio 工具 |
-| [agent.py](codepilot/agent.py) | 保留早期手写工具循环，便于对照理解工作流与分支 |
-
-PocketFlow 和 BM25S 通过依赖接入。许可证见 [PocketFlow](notices/PocketFlow.txt) 和 [BM25S](notices/BM25S.txt)。仓库工具、工作流节点、任务、评测器和工作台均为本项目实现。项目没有复制完整上游应用。
-
-## 接入 MCP 与自动化测试
-
-```powershell
-# 让支持 stdio 的 MCP 客户端启动该命令，工作目录为项目根目录
-uv run --frozen --extra mcp python -m codepilot mcp ./demo
-
-# 普通测试无需模型
-uv run --frozen python -m pytest -q
-
-# 额外运行真实 Docker 和 MCP 握手测试
-$env:CP_DOCKER_TEST="1"
-$env:CP_MCP_TEST="1"
-uv run --frozen --extra mcp python -m pytest -q
-```
-
-MCP 服务在启动时读取一次快照，只提供 list_files、search_code 和 read_lines。目录修改后需要重启该服务。客户端调用这些工具可能把检索内容交给它使用的模型，请自行选择可分享的项目。
-
-## 支持范围
-
-- 针对有可复现 pytest 失败用例的小型 Python 项目。最多 400 个 UTF-8 Python 文件，单文件 128 KB，总计 2 MB。路径各段只允许字母、数字、下划线开头，可包含点和连字符。忽略隐藏目录、虚拟环境和非 Python 资源。默认镜像只有 Python 3.12、pytest 与其依赖，依赖第三方框架、外部服务、配置文件或数据文件的测试需要自行适配。
-- 基于唯一原文匹配顺序替换，每次最多 8 处、350 行差异。只改已有文件，禁止修改测试目录、标准测试文件、conftest.py 等。模型不能直接执行终端指令。临时副本不是运行任意不可信项目的完整安全边界。
-- 最多 3 轮补丁、10 次请求。每次请求前若累计 Token 已达 40,000 则停止，最后一次可能超出阈值。节点之间检查取消状态与 240 秒时限。已发出的 API 请求可能仍会完成并计费。
-- 本地过滤只识别部分常见密钥格式。请勿导入真实凭据、私有客户数据或未经许可的仓库。模型服务可能收到所选项目中的任意 Python 文件片段。
+- [使用指南](docs/使用指南.md) · 生成带 Bug 的练习项目、运行命令行、接入 MCP、复验补丁和排查问题。
+- [开发与复现手册](开发与复现手册.md) · 从第一个工具调用开始，了解如何把代码检索、AI 修复、隔离测试和评测串起来。
+- [求职演示与面试复盘](docs/求职演示与面试复盘.md) · 用两分钟讲清一次修复，并说明测到的效果和局限。
