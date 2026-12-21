@@ -1,0 +1,302 @@
+[
+  {
+    "id": "20261219-215608-b799eb8d",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 6029,
+    "seconds": 9.56,
+    "attempts": 1,
+    "task": "invoice",
+    "variant": "team"
+  },
+  {
+    "id": "20261219-215630-7ca4bb62",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 1907,
+    "seconds": 5.33,
+    "attempts": 1,
+    "task": "invoice",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-215636-4c021b49",
+    "status": "passed",
+    "turns": 2,
+    "tokens": 4184,
+    "seconds": 7.56,
+    "attempts": 1,
+    "task": "invoice",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-215643-3ee197b3",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 1810,
+    "seconds": 4.94,
+    "attempts": 1,
+    "task": "events",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-215648-b45e7fc4",
+    "status": "passed",
+    "turns": 2,
+    "tokens": 3864,
+    "seconds": 7.67,
+    "attempts": 1,
+    "task": "events",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-215656-884797bd",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 5506,
+    "seconds": 9.22,
+    "attempts": 1,
+    "task": "events",
+    "variant": "team"
+  },
+  {
+    "id": "20261219-215705-4770e2dc",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 1642,
+    "seconds": 5.34,
+    "attempts": 1,
+    "task": "money",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-215710-bf1a5e98",
+    "status": "passed",
+    "turns": 2,
+    "tokens": 3537,
+    "seconds": 7.48,
+    "attempts": 1,
+    "task": "money",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-215718-44b39415",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 5038,
+    "seconds": 9.86,
+    "attempts": 1,
+    "task": "money",
+    "variant": "team"
+  },
+  {
+    "id": "20261219-215728-6dd4fbe6",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 1733,
+    "seconds": 5.8,
+    "attempts": 1,
+    "task": "discount",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-215734-38de5328",
+    "status": "passed",
+    "turns": 2,
+    "tokens": 3762,
+    "seconds": 7.08,
+    "attempts": 1,
+    "task": "discount",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-215741-9ef19158",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 5432,
+    "seconds": 9.61,
+    "attempts": 1,
+    "task": "discount",
+    "variant": "team"
+  },
+  {
+    "id": "20261219-215750-ec6487bc",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 1991,
+    "seconds": 7.05,
+    "attempts": 1,
+    "task": "ranges",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-215757-555fddd0",
+    "status": "passed",
+    "turns": 2,
+    "tokens": 4282,
+    "seconds": 9.09,
+    "attempts": 1,
+    "task": "ranges",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-215807-4cb36e78",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 6116,
+    "seconds": 11.92,
+    "attempts": 1,
+    "task": "ranges",
+    "variant": "team"
+  },
+  {
+    "id": "20261219-215932-30c8942c",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 2120,
+    "seconds": 5.66,
+    "attempts": 1,
+    "task": "chunks",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-215937-78c88c53",
+    "status": "passed",
+    "turns": 2,
+    "tokens": 4444,
+    "seconds": 7.62,
+    "attempts": 1,
+    "task": "chunks",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-215945-7a8afb4e",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 6422,
+    "seconds": 10.73,
+    "attempts": 1,
+    "task": "chunks",
+    "variant": "team"
+  },
+  {
+    "id": "20261219-215956-683fca0e",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 2152,
+    "seconds": 6.14,
+    "attempts": 1,
+    "task": "fusion",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-220002-5d0b5ee1",
+    "status": "passed",
+    "turns": 2,
+    "tokens": 4432,
+    "seconds": 9.84,
+    "attempts": 1,
+    "task": "fusion",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-220012-07423825",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 6482,
+    "seconds": 10.23,
+    "attempts": 1,
+    "task": "fusion",
+    "variant": "team"
+  },
+  {
+    "id": "20261219-220022-cae211a5",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 2027,
+    "seconds": 5.72,
+    "attempts": 1,
+    "task": "context",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-220028-c59468eb",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 7403,
+    "seconds": 9.89,
+    "attempts": 1,
+    "task": "context",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-220038-7567abc3",
+    "status": "passed",
+    "turns": 4,
+    "tokens": 9183,
+    "seconds": 11.92,
+    "attempts": 1,
+    "task": "context",
+    "variant": "team"
+  },
+  {
+    "id": "20261219-220050-a27ab259",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 2278,
+    "seconds": 6.36,
+    "attempts": 1,
+    "task": "cache",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-220056-234798d1",
+    "status": "passed",
+    "turns": 2,
+    "tokens": 4819,
+    "seconds": 8.02,
+    "attempts": 1,
+    "task": "cache",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-220104-18cd6b1b",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 6926,
+    "seconds": 10.75,
+    "attempts": 1,
+    "task": "cache",
+    "variant": "team"
+  },
+  {
+    "id": "20261219-220115-c45e1ad4",
+    "status": "passed",
+    "turns": 1,
+    "tokens": 2258,
+    "seconds": 5.53,
+    "attempts": 1,
+    "task": "citations",
+    "variant": "once"
+  },
+  {
+    "id": "20261219-220120-44ff8faa",
+    "status": "passed",
+    "turns": 2,
+    "tokens": 4710,
+    "seconds": 8.0,
+    "attempts": 1,
+    "task": "citations",
+    "variant": "agent"
+  },
+  {
+    "id": "20261219-220128-5dc5a086",
+    "status": "passed",
+    "turns": 3,
+    "tokens": 6578,
+    "seconds": 9.98,
+    "attempts": 1,
+    "task": "citations",
+    "variant": "team"
+  }
+]

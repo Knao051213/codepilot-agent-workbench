@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodePilot 修复实验室</title>
+    <style>
+      :root {
+        --paper: #f5f6f8;
+        --ink: #172337;
+        --muted: #5b697b;
+        --border: #dce1e7;
+        --accent: #006956;
+        --green: #84f6bf;
+        --mono: "Cascadia Mono", Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          14px/1.6 "Segoe UI",
+          "Microsoft YaHei",
+          sans-serif;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--border);
+      }
+      .wrap {
+        width: min(1160px, 93%);
+        margin: auto;
+      }
+      .row,
+      nav,
+      .brand,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      nav {
+        height: 68px;
+        justify-content: space-between;
+      }
+      .brand {
+        font:
+          bold 22px "Segoe UI",
+          sans-serif;
+        letter-spacing: -1px;
+      }
+      .brand svg {
+        width: 34px;
+      }
+      .version {
+        border-left: 1px solid var(--border);
+        padding-left: 14px;
+        color: var(--muted);
+        font: 13px var(--mono);
+      }
+      small,
+      footer,
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      main {
+        padding: 30px 0 40px;
+      }
+      .row {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        letter-spacing: -0.7px;
+        margin-bottom: 3px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      button,
+      select,
+      a {
+        font: inherit;
+        text-decoration: none;
+        color: inherit;
+      }
+      button,
+      select,
+      .download {
+        border: 1px solid #cfd6de;
+        background: white;
+        cursor: pointer;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-weight: 600;
+        transition: 0.15s;
+      }
+      button:hover,
+      select:hover,
+      .download:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      button:disabled,
+      select:disabled {
+        cursor: wait;
+        opacity: 0.6;
+      }
+      .actions {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button.primary {
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+        min-width: 125px;
+      }
+      button.primary:hover {
+        background: #005344;
+      }
+      #cases {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin: 22px 0 18px;
+      }
+      .case {
+        text-align: left;
+        position: relative;
+        min-height: 114px;
+        padding: 16px 18px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .case.active {
+        background: #effbf6;
+        box-shadow: inset 0 0 0 1px var(--accent);
+        border-color: var(--accent);
+      }
+      .case b {
+        font-size: 16px;
+        display: block;
+        margin-top: 7px;
+      }
+      .case span {
+        font: 12px var(--mono);
+        color: var(--muted);
+      }
+      .case i {
+        position: absolute;
+        right: 18px;
+        top: 18px;
+        border: 1px solid #adb9bc;
+        border-radius: 50%;
+        width: 15px;
+        height: 15px;
+      }
+      .active i {
+        border: 4px solid var(--accent);
+        background: #fff;
+      }
+      .active span,
+      .active b {
+        color: var(--accent);
+      }
+      .case p {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 400;
+        margin-top: 5px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(320px, 38fr) minmax(0, 62fr);
+        gap: 18px;
+      }
+      .panel {
+        background: white;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        min-width: 0;
+        overflow: hidden;
+      }
+      .bar {
+        padding: 16px 20px;
+        border-bottom: 1px solid #e9edf1;
+        gap: 5px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 6px;
+        background: #edf1f7;
+        color: #405372;
+        padding: 4px 9px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .ok {
+        background: #def6eb;
+        color: #06664f;
+      }
+      .warn {
+        background: #fff1e5;
+        color: #9f4514;
+      }
+      #trace {
+        padding: 10px 20px 16px;
+        max-height: 540px;
+        overflow: auto;
+      }
+      details {
+        position: relative;
+      }
+      details:not(:last-child):before {
+        position: absolute;
+        content: "";
+        top: 29px;
+        left: 10px;
+        width: 1px;
+        bottom: -16px;
+        background: #d4e4de;
+      }
+      summary {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        cursor: pointer;
+        position: relative;
+        padding: 11px 0;
+        list-style: none;
+      }
+      summary:hover b {
+        color: var(--accent);
+      }
+      summary:after {
+        content: "›";
+        color: #69798d;
+        font: 20px var(--mono);
+      }
+      details[open] summary:after {
+        transform: rotate(90deg);
+      }
+      summary .dot {
+        border-radius: 50%;
+        font: 12px/21px var(--mono);
+        text-align: center;
+        flex: none;
+        width: 21px;
+        height: 21px;
+      }
+      summary b {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      summary em,
+      summary time {
+        display: block;
+        font: 12px var(--mono);
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      summary time {
+        margin-left: auto;
+        white-space: nowrap;
+      }
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font: 13px/1.7 var(--mono);
+      }
+      details pre {
+        padding: 12px;
+        border-radius: 6px;
+        background: #f1f4f7;
+        margin: 0 0 10px 30px;
+        font-size: 12px;
+      }
+      .right {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .editor {
+        background: #142032;
+        color: #ebf1ff;
+        border-color: #142032;
+      }
+      .editor .bar {
+        border-color: #2b394e;
+      }
+      .editor .sub {
+        color: #a1afc3;
+        font: 13px var(--mono);
+      }
+      .editor button {
+        font-size: 13px;
+        color: #bfc9d8;
+        border: 0;
+        background: none;
+        padding: 5px 10px;
+      }
+      .editor button.active {
+        background: #314157;
+        color: white;
+      }
+      #code {
+        overflow-x: auto;
+        padding: 22px 0;
+        min-height: 202px;
+      }
+      #code div {
+        font: 14px/2.15 var(--mono);
+        white-space: pre;
+        padding: 0 18px;
+        min-width: max-content;
+      }
+      #code span {
+        display: inline-block;
+        width: 32px;
+        color: #90a2ba;
+        user-select: none;
+      }
+      .plus {
+        background: #144138;
+        color: #a2ffd1;
+      }
+      .minus {
+        background: #462b39;
+        color: #ffc1c1;
+      }
+      .dim {
+        color: #90a2ba;
+      }
+      .editor .row.bottom {
+        padding: 12px 18px;
+        border-top: 1px solid #314055;
+        font-size: 12px;
+        color: #c4cfdd;
+      }
+      .download {
+        font-size: 12px;
+        color: var(--green);
+        border-color: #436257;
+        background: transparent;
+        padding: 6px 10px;
+      }
+      .download:hover {
+        color: white;
+        border-color: var(--green);
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        padding: 20px;
+      }
+      .metrics b {
+        display: block;
+        font: 600 23px/1.5 var(--mono);
+        letter-spacing: -1px;
+      }
+      .metrics span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #summary {
+        padding: 0 20px 18px;
+        font-size: 13px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      footer {
+        margin-top: 18px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12px;
+      }
+      @media (max-width: 850px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .right {
+          grid-row: 1;
+        }
+        .case p,
+        .version {
+          display: none;
+        }
+        #cases {
+          gap: 6px;
+        }
+        .case {
+          padding: 10px 8px;
+          min-height: 82px;
+        }
+        .case i {
+          display: none;
+        }
+        .case b {
+          font-size: 13px;
+        }
+        .case span {
+          font-size: 11px;
+        }
+        .metrics {
+          padding: 15px 12px;
+        }
+        .metrics b {
+          font-size: 19px;
+        }
+        .metrics span {
+          font-size: 11px;
+        }
+        .bar {
+          padding: 14px;
+        }
+        h1 {
+          font-size: 24px;
+        }
+        .actions {
+          gap: 6px;
+        }
+        button,
+        select {
+          padding: 9px 8px;
+          font-size: 13px;
+        }
+        button.primary {
+          min-width: 95px;
+        }
+        #code div {
+          font-size: 13px;
+        }
+        main {
+          padding-top: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="9" fill="#006956" />
+            <path
+              d="M14 10 6 18l8 8M22 10l8 8-8 8"
+              stroke="white"
+              stroke-width="2.6"
+            />
+            <path d="m16 24 4-12" stroke="#a4efbc" stroke-width="3" /></svg
+          >CodePilot<span class="version">LAB / 0.1</span>
+        </div>
+        <a href="/">← 仓库工作台</a><small id="availability">连接本地服务…</small>
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="row">
+        <div>
+          <h1>代码修复实验室</h1>
+          <p class="sub" id="subtitle">选择缺陷，查看工具调用与测试反馈。</p>
+        </div>
+        <div class="actions">
+          <select id="mode" aria-label="运行模式">
+            <option value="flash">DeepSeek Flash</option>
+            <option value="offline">离线规则</option></select
+          ><button id="replay">历史回放</button
+          ><button id="go" class="primary">▷　运行修复</button>
+        </div>
+      </div>
+      <div id="cases"></div>
+      <div class="layout">
+        <section class="panel">
+          <div class="bar row">
+            <h2>执行轨迹</h2>
+            <span class="tag" id="origin"></span>
+          </div>
+          <div id="trace"></div>
+        </section>
+        <div class="right">
+          <section class="panel editor">
+            <div class="row bar">
+              <div class="sub" id="file"></div>
+              <div>
+                <button id="original">原始代码</button
+                ><button id="patch" class="active">修改对比</button>
+              </div>
+            </div>
+            <div id="code"></div>
+            <div class="row bottom">
+              <span id="delta"></span
+              ><a hidden class="download" id="download" download="fix.patch"
+                >↓ 下载补丁</a
+              >
+            </div>
+          </section>
+          <section class="panel">
+            <div class="bar row">
+              <h2>测试与开销</h2>
+              <span aria-live="polite" id="status" class="tag"></span>
+            </div>
+            <div class="metrics" id="stats"></div>
+            <p id="summary"></p>
+          </section>
+        </div>
+      </div>
+      <footer>
+        <span
+          >点击轨迹中的任一步，查看工具参数与返回值。所有改动只在临时副本中验证。</span
+        ><span id="runid"></span>
+      </footer>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        make = (tag, text, cls = "") => {
+          const el = document.createElement(tag);
+          el.textContent = text;
+          el.className = cls;
+          return el;
+        };
+      let lab,
+        key = "pages",
+        current = [],
+        live = false,
+        showOriginal = false,
+        isHistory = true,
+        url;
+      const names = {
+        list_functions: "解析函数结构",
+        read_file: "阅读源码",
+        list_edits: "生成候选改动",
+        try_edit: "验证候选补丁",
+        search_code: "搜索源码",
+        list_files: "列出项目文件",
+      };
+      const messages = {
+        passed: "验收通过",
+        limit: "达到运行上限",
+        repeated: "重复调用已停止",
+        no_action: "未生成补丁",
+        rejected: "独立验收未通过",
+        error: "运行出错",
+        already_passed: "未能复现错误",
+      };
+      function code() {
+        const item = lab.cases[key],
+          last = current.at(-1),
+          valid = last?.kind === "finish" && last.data.diff;
+        const d =
+          valid ||
+          current.filter((e) => e.kind === "tool" && e.data.result.diff).at(-1)
+            ?.data.result.diff ||
+          "";
+        $("file").textContent = item.file;
+        const raw = showOriginal || !d;
+        $("patch").classList.toggle("active", !showOriginal);
+        $("original").classList.toggle("active", showOriginal);
+        $("code").replaceChildren();
+        const rows = raw
+          ? item.source.trimEnd().split("\n")
+          : d.trimEnd().split("\n").slice(3);
+        let i = 0;
+        for (const line of rows) {
+          const minus = !raw && line.startsWith("-"),
+            plus = !raw && line.startsWith("+");
+          const row = make(
+            "div",
+            raw ? line : line.slice(1),
+            minus ? "minus" : plus ? "plus" : "",
+          );
+          row.prepend(
+            make("span", minus ? "−" : plus ? "+" + ++i : String(++i)),
+          );
+          $("code").append(row);
+        }
+        $("delta").textContent = raw
+          ? "Python  ·  原始样例"
+          : (valid ? "已验收" : "候选补丁") + "  ·  +1 行  −1 行";
+        if (url) URL.revokeObjectURL(url);
+        $("download").hidden = !valid;
+        if (valid) {
+          url = URL.createObjectURL(new Blob([valid], { type: "text/plain" }));
+          $("download").href = url;
+        }
+      }
+      function render() {
+        const first = current[0]?.data,
+          last = current.at(-1),
+          seq = current.filter((x) => !["start", "finish"].includes(x.kind));
+        $("origin").textContent =
+          (isHistory ? "历史回放" : "本次运行") +
+          " · " +
+          (first?.model === "offline" ? "离线规则" : "Flash");
+        $("runid").textContent = first?.id || "";
+        const opened = [...$("trace").children].map((x) => x.open);
+        $("trace").replaceChildren();
+        seq.forEach((e, i) => {
+          let d = e.data,
+            res = d.result || d;
+          let title =
+            e.kind === "baseline"
+              ? "复现失败测试"
+              : e.kind === "grade"
+                ? "独立验收"
+                : names[d.name] || "运行异常";
+          let sub = d.name || "pytest";
+          if (d.name === "read_file") sub += " · " + d.args.file;
+          if (d.name === "try_edit") sub += " #" + d.args.id;
+          if (res.total) sub += " · " + res.passed + "/" + res.total;
+          const det = document.createElement("details"),
+            hd = document.createElement("summary"),
+            tx = make("div", "");
+          det.open = !!opened[i];
+          tx.append(make("b", title), make("em", sub));
+          let bad = res.ok === false || res.error || e.kind === "error";
+          hd.append(
+            make("span", bad ? "!" : "✓", "dot " + (bad ? "warn" : "ok")),
+            tx,
+            make("time", (e.seconds || 0).toFixed(2) + "s"),
+          );
+          det.append(
+            hd,
+            make(
+              "pre",
+              (d.args ? "参数  " + JSON.stringify(d.args) + "\n\n" : "") +
+                (res.output ||
+                  res.code ||
+                  res.message ||
+                  JSON.stringify(res, null, 2)),
+            ),
+          );
+          $("trace").append(det);
+        });
+        const grade = current.find((e) => e.kind === "grade")?.data,
+          initial = current.find((e) => e.kind === "baseline")?.data;
+        const status = last?.kind === "finish" ? last.data.status : "",
+          err = current.find((e) => e.kind === "error");
+        $("status").textContent =
+          messages[status] || (err ? "运行出错" : live ? "运行中…" : "就绪");
+        $("status").className =
+          "tag " + (status === "passed" ? "ok" : err || status ? "warn" : "");
+        $("stats").replaceChildren();
+        for (const [t, n] of [
+          ["验收测试", grade ? grade.passed + "/" + grade.total : "—"],
+          ["模型调用", last?.turns ?? "—"],
+          ["Token", (last?.tokens ?? 0).toLocaleString()],
+          ["耗时", last ? last.seconds + "s" : "—"],
+        ]) {
+          const box = make("div", "");
+          box.append(make("span", t), make("b", n));
+          $("stats").append(box);
+        }
+        $("summary").textContent =
+          err?.data.message ||
+          (initial
+            ? "修复前 " +
+              initial.passed +
+              "/" +
+              initial.total +
+              " 条公开测试通过。"
+            : "") +
+            (grade
+              ? "验收时重新运行公开测试和 " +
+                (grade.total - initial.total) +
+                " 条独立用例。"
+              : "") +
+            (live ? " 正在等待下一步结果…" : "");
+        code();
+      }
+      function select(k) {
+        key = k;
+        current = lab.cases[k].replay;
+        showOriginal = false;
+        isHistory = true;
+        for (const b of $("cases").children)
+          b.classList.toggle("active", b.dataset.key === key);
+        $("trace").replaceChildren();
+        $("subtitle").textContent = lab.cases[k].issue;
+        render();
+      }
+      async function start() {
+        live = true;
+        current = [];
+        isHistory = false;
+        showOriginal = false;
+        $("trace").replaceChildren();
+        document
+          .querySelectorAll("button,select")
+          .forEach((b) => (b.disabled = true));
+        $("go").textContent = "执行中…";
+        render();
+        try {
+          const response = await fetch("/api/run", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CodePilot": "lab",
+            },
+            body: JSON.stringify({ case: key, mode: $("mode").value }),
+          });
+          if (!response.ok) throw Error((await response.json()).detail);
+          const stream = response.body
+            .pipeThrough(new TextDecoderStream())
+            .getReader();
+          let buf = "";
+          while (true) {
+            let { done, value } = await stream.read();
+            if (done) break;
+            buf += value;
+            let lines = buf.split("\n");
+            buf = lines.pop();
+            for (const line of lines) if (line) current.push(JSON.parse(line));
+            render();
+            $("trace").scrollTop = $("trace").scrollHeight;
+          }
+          if (!["finish", "error"].includes(current.at(-1)?.kind))
+            throw Error("服务中断，请重新运行");
+        } catch (e) {
+          current.push({ kind: "error", data: { message: e.message } });
+        } finally {
+          live = false;
+          document
+            .querySelectorAll("button,select")
+            .forEach((b) => (b.disabled = false));
+          $("go").textContent = "▷　运行修复";
+          render();
+        }
+      }
+      async function init() {
+        lab = await (await fetch("/api/lab")).json();
+        $("availability").textContent = lab.flash
+          ? "●  DeepSeek Flash 已配置"
+          : "●  离线模式可用";
+        if (!lab.flash) {
+          $("mode").options[0].disabled = true;
+          $("mode").value = "offline";
+        }
+        Object.entries(lab.cases).forEach(([k, c], i) => {
+          const b = make("button", "", "case");
+          b.dataset.key = k;
+          b.onclick = () => select(k);
+          b.append(
+            make("span", "0" + (i + 1) + "  /  " + c.file),
+            make("i", ""),
+            make("b", c.title),
+          );
+          $("cases").append(b);
+        });
+        $("go").onclick = start;
+        $("replay").onclick = () => select(key);
+        $("original").onclick = () => {
+          showOriginal = true;
+          code();
+        };
+        $("patch").onclick = () => {
+          showOriginal = false;
+          code();
+        };
+        select(key);
+      }
+      init().catch(
+        (e) => ($("availability").textContent = "连接失败，请重启本地服务"),
+      );
+    </script>
+  </body>
+</html>

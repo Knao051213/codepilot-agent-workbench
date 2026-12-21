@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodePilot · 仓库修复</title>
+    <style>
+      :root {
+        --ink: #192926;
+        --accent: #00644e;
+        --muted: #60716c;
+        --line: #dce4df;
+        --bg: #f4f6f3;
+        --mono: "Cascadia Code", Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.6 "Segoe UI",
+          "Microsoft YaHei",
+          sans-serif;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select,
+      a {
+        cursor: pointer;
+      }
+      button,
+      select,
+      .btn,
+      input,
+      textarea {
+        border: 1px solid #ccd6d0;
+        background: white;
+        border-radius: 8px;
+        padding: 9px 14px;
+      }
+      button:hover,
+      select:hover,
+      .btn:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      button:disabled {
+        cursor: wait;
+        opacity: 0.55;
+      }
+      a {
+        text-decoration: none;
+        color: inherit;
+      }
+      nav,
+      .row,
+      .group,
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .row,
+      nav {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+      }
+      nav,
+      main {
+        max-width: 1350px;
+        width: 93%;
+        margin: auto;
+      }
+      nav {
+        min-height: 70px;
+      }
+      .brand {
+        font:
+          bold 23px "Segoe UI",
+          sans-serif;
+        letter-spacing: -1px;
+      }
+      .brand svg {
+        width: 35px;
+      }
+      nav .group {
+        gap: 30px;
+      }
+      .links a {
+        color: var(--muted);
+        display: inline-block;
+        font-size: 14px;
+        line-height: 68px;
+        border-bottom: 3px solid transparent;
+      }
+      .links .on {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+        font-weight: 700;
+      }
+      .online {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .online:before {
+        content: "";
+        display: inline-block;
+        vertical-align: 2px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #19976d;
+        margin-right: 8px;
+      }
+      main {
+        padding: 27px 0 43px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 26px;
+        letter-spacing: -0.6px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      .muted,
+      small,
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .head {
+        margin-bottom: 20px;
+      }
+      .head .group {
+        flex-wrap: wrap;
+      }
+      .primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+        font-weight: 600;
+        padding: 10px 20px;
+      }
+      .primary:hover {
+        color: white;
+        background: #074737;
+      }
+      #stop {
+        color: #ab3e21;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(315px, 32fr) minmax(0, 68fr);
+        gap: 18px;
+      }
+      .column {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+      }
+      .card,
+      dialog {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 3px #203c3003;
+      }
+      .padded {
+        padding: 18px 20px;
+      }
+      #pick,
+      textarea {
+        width: 100%;
+        margin-top: 12px;
+      }
+      #pick {
+        font-size: 15px;
+        font-weight: 600;
+        background: #f8faf9;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 95px;
+        padding: 10px 12px;
+      }
+      #issue[readonly] {
+        border: 0;
+        background: none;
+        padding: 0;
+        margin-top: 10px;
+        min-height: 53px;
+        resize: none;
+        outline: none;
+        color: #43534f;
+      }
+      .small {
+        font-size: 13px;
+        padding: 5px 10px;
+      }
+      .tag {
+        font-size: 12px;
+        border-radius: 6px;
+        padding: 4px 9px;
+        display: inline-block;
+        color: #176152;
+        background: #e6f6ed;
+        font-weight: 600;
+      }
+      .amber {
+        color: #a85219;
+        background: #fff1db;
+      }
+      .slate {
+        color: #546760;
+        background: #eef2ee;
+      }
+      .hr {
+        border-bottom: 1px solid var(--line);
+      }
+      #timeline {
+        padding: 10px 19px;
+        max-height: 480px;
+        overflow-y: auto;
+      }
+      details {
+        position: relative;
+      }
+      details:not(:last-child):before {
+        position: absolute;
+        content: "";
+        top: 28px;
+        left: 11px;
+        width: 1px;
+        bottom: -16px;
+        background: #d4e4de;
+      }
+      summary {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        list-style: none;
+        cursor: pointer;
+        position: relative;
+        padding: 9px 0;
+        font-weight: 600;
+      }
+      summary:hover {
+        color: var(--accent);
+      }
+      summary:after {
+        content: "›";
+        font: 18px var(--mono);
+        color: #87978e;
+      }
+      details[open] summary:after {
+        transform: rotate(90deg);
+      }
+      summary i {
+        font: 12px/23px var(--mono);
+        border-radius: 50%;
+        width: 23px;
+        flex: none;
+        text-align: center;
+        padding: 0;
+      }
+      summary time {
+        margin-left: auto;
+        color: var(--muted);
+        font: 12px var(--mono);
+      }
+      pre {
+        font: 13px/1.65 var(--mono);
+        margin: 0;
+      }
+      details pre {
+        background: var(--bg);
+        padding: 10px 14px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 220px;
+        overflow: auto;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 20px 0;
+      }
+      .metric {
+        border-right: 1px solid var(--line);
+        padding: 0 18px;
+      }
+      .metric:last-child {
+        border: 0;
+      }
+      .metric b {
+        font: 600 24px var(--mono);
+        letter-spacing: -1px;
+        margin-top: 8px;
+        display: block;
+      }
+      .metric:first-child b {
+        color: var(--accent);
+      }
+      .editor {
+        background: #162320;
+        color: #ecf6f0;
+        border-color: #162320;
+      }
+      .tabs {
+        padding: 5px 16px 0;
+        border-bottom: 1px solid #324540;
+      }
+      .tabs button {
+        padding: 11px 5px;
+        color: #a4b7b1;
+        border: 0;
+        background: none;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+      }
+      .tabs button.active {
+        color: white;
+        border-bottom-color: #85f2bd;
+      }
+      #download {
+        color: #94f1c4;
+        font-size: 13px;
+        background: none;
+        border: 1px solid #507064;
+      }
+      #canvas {
+        height: 430px;
+        overflow: auto;
+        padding-bottom: 12px;
+        scrollbar-color: #536960 #162320;
+      }
+      .line {
+        display: block;
+        min-width: max-content;
+        white-space: pre;
+        font: 13px/1.67 var(--mono);
+        padding: 0 16px;
+      }
+      .line.add {
+        background: #144537;
+        color: #acffca;
+      }
+      .line.sub {
+        background: #472e35;
+        color: #ffc6bc;
+      }
+      .line.loc {
+        color: #95b5c5;
+        background: #253434;
+      }
+      .file {
+        font: 13px/2.7 var(--mono);
+        background: #1b2d29;
+        padding: 0 17px;
+        margin-bottom: 5px;
+        color: #d8e7df;
+      }
+      #canvas select {
+        background: #223c32;
+        color: white;
+        border: 1px solid #5c786d;
+        margin: 12px 15px;
+        max-width: 90%;
+      }
+      #canvas article {
+        padding: 13px 18px;
+        border-bottom: 1px solid #334844;
+        overflow: auto;
+      }
+      #canvas article b {
+        color: #98eac3;
+        font: 14px var(--mono);
+      }
+      #canvas article pre {
+        margin-top: 8px;
+      }
+      .note {
+        background: #f4fbf6;
+        border: 1px solid #c8e7d6;
+        border-radius: 12px;
+        padding: 16px 20px;
+      }
+      .note h3 {
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+      .note p {
+        line-height: 1.8;
+        color: #374d46;
+        overflow-wrap: anywhere;
+      }
+      #note.warn {
+        background: #fff9ef;
+        border-color: #f2d9b4;
+      }
+      #results {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        white-space: nowrap;
+        text-align: left;
+      }
+      th {
+        font-size: 13px;
+        color: #596762;
+        background: #f4f8f6;
+      }
+      td,
+      th {
+        padding: 12px 17px;
+        border-bottom: 1px solid var(--line);
+      }
+      td button {
+        padding: 4px 10px;
+        border-color: transparent;
+        font: 13px var(--mono);
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+      .cards strong {
+        display: block;
+        font: 600 27px var(--mono);
+        margin: 10px 0;
+      }
+      .meter {
+        height: 6px;
+        border-radius: 6px;
+        background: var(--line);
+        margin-top: 12px;
+      }
+      .meter div {
+        background: #16866b;
+        height: 100%;
+        border-radius: 6px;
+      }
+      footer {
+        padding: 19px 0;
+      }
+      dialog {
+        max-width: min(460px, 92vw);
+        padding: 26px;
+        overflow: auto;
+        color: var(--ink);
+      }
+      dialog::backdrop {
+        background: #10292165;
+      }
+      dialog p,
+      dialog input {
+        margin: 14px 0;
+        width: 100%;
+      }
+      #message {
+        font-size: 13px;
+        color: #a2450e;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .column.left {
+          display: contents;
+        }
+        #trail {
+          grid-row: 3;
+        }
+        #canvas {
+          height: 290px;
+        }
+        nav .group {
+          gap: 15px;
+        }
+        .links a {
+          line-height: 48px;
+        }
+        .online {
+          display: none;
+        }
+        .metric {
+          padding: 0 10px;
+        }
+        .metric b {
+          font-size: 20px;
+        }
+        .metric small {
+          font-size: 12px;
+        }
+        .head .group {
+          gap: 6px;
+        }
+        .padded {
+          padding: 14px;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+        }
+        .tabs {
+          padding: 4px 9px;
+        }
+        .tabs button {
+          font-size: 13px;
+        }
+        .tabs .group {
+          gap: 4px;
+        }
+        .brand {
+          font-size: 19px;
+        }
+        .brand svg {
+          width: 28px;
+        }
+        nav {
+          padding-top: 6px;
+        }
+        h1 {
+          font-size: 23px;
+        }
+      }
+      @media (max-width: 560px) {
+        nav > .group {
+          flex-direction: column;
+          gap: 0;
+          align-items: flex-start;
+        }
+        .links {
+          gap: 22px !important;
+        }
+        .head .group {
+          width: 100%;
+        }
+        button,
+        select {
+          padding: 8px 9px;
+        }
+        .primary {
+          padding: 9px 13px;
+        }
+        #download {
+          font-size: 12px;
+        }
+        .metric b {
+          font-size: 18px;
+        }
+        .metric {
+          padding: 0 7px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <div class="group">
+          <a href="#work" class="brand"
+            ><svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <rect width="36" height="36" rx="9" fill="#006956" />
+              <path
+                d="M14 10 6 18l8 8M22 10l8 8-8 8"
+                stroke="white"
+                stroke-width="2.6"
+              />
+              <path d="m16 24 4-12" stroke="#a4efbc" stroke-width="3" /></svg
+            >CodePilot</a
+          >
+          <div class="links group">
+            <a id="workLink" href="#work" class="on">修复工作台</a
+            ><a id="benchLink" href="#bench">评测对比</a
+            ><a href="/lab">入门实验 ↗</a>
+          </div>
+        </div>
+        <span class="online" id="online">本机服务</span>
+      </nav>
+    </header>
+    <main>
+      <div id="work">
+        <section class="head row">
+          <div class="group">
+            <h1>仓库修复</h1>
+            <span class="tag slate" id="mode">历史回放</span>
+          </div>
+          <div class="group">
+            <select id="variant" aria-label="运行策略">
+              <option value="team">修复 + 独立审查</option>
+              <option value="agent">单 Agent</option>
+              <option value="once">单次生成</option></select
+            ><button id="back">回放记录</button
+            ><button class="primary" id="run">▷　运行修复</button
+            ><button id="stop" hidden>停止</button>
+          </div>
+        </section>
+        <div class="layout">
+          <div class="column left">
+            <section class="card padded">
+              <div class="row">
+                <h2>修复任务</h2>
+                <button class="small" id="import">＋ 导入目录</button
+                ><input
+                  type="file"
+                  webkitdirectory
+                  multiple
+                  id="folder"
+                  hidden
+                />
+              </div>
+              <select aria-label="任务" id="pick"></select
+              ><textarea
+                id="issue"
+                readonly
+                rows="3"
+                aria-label="问题描述"
+                maxlength="2000"
+                placeholder="描述期望结果、当前表现与可复现的测试…"
+              ></textarea>
+              <p id="message" role="alert"></p>
+              <div class="row">
+                <small id="repo"></small
+                ><button class="small" id="search">检索代码</button>
+              </div>
+            </section>
+            <section class="card" id="trail">
+              <div class="padded row hr">
+                <h2>执行轨迹</h2>
+                <span class="tag" id="status">准备中</span>
+              </div>
+              <div id="timeline"></div>
+            </section>
+          </div>
+          <div class="column">
+            <section class="card metrics" id="metrics"></section>
+            <section class="card editor">
+              <div class="row tabs">
+                <div class="group">
+                  <button class="active" id="diff">修改对比</button
+                  ><button id="source">原始文件</button
+                  ><button id="matches">检索结果</button>
+                </div>
+                <a class="btn small" download="fix.patch" id="download" hidden
+                  >↓ 下载补丁</a
+                >
+              </div>
+              <div id="canvas"></div>
+            </section>
+            <section class="note" id="note">
+              <h3 id="explain"></h3>
+              <p id="detail"></p>
+            </section>
+          </div>
+        </div>
+        <footer class="row">
+          <span>DeepSeek Flash　/　PocketFlow　/　Docker · pytest</span
+          ><span id="runId"></span>
+        </footer>
+      </div>
+      <div id="bench" hidden>
+        <section class="head row">
+          <div>
+            <h1>评测对比</h1>
+            <p class="muted">
+              同一组任务，每种策略每题各运行一次。点击任一结果可回放这次运行。
+            </p>
+          </div>
+          <a class="btn" download="scores.json" id="scores">↓ 导出数据</a>
+        </section>
+        <div class="cards" id="cards"></div>
+        <div class="card" id="results"></div>
+        <footer>
+          横条显示相对平均 Token
+          用量。结果仅代表内置回归任务，不代表其他项目的修复成功率。
+        </footer>
+      </div>
+    </main>
+    <dialog id="confirm">
+      <form id="confirmForm">
+        <h2>使用 DeepSeek Flash 修复</h2>
+        <p>
+          将把问题、文件名、检索到的 Python 代码和测试反馈发送给 DeepSeek，产生
+          API 费用。请确认项目可用于此服务且不含敏感信息。
+        </p>
+        <p class="muted">
+          需启动 Docker，测试在临时副本中执行。原目录不会被改写。
+        </p>
+        <label id="promptKey"
+          >仅本次请求使用的 API Key<input
+            id="key"
+            type="password"
+            autocomplete="off"
+            placeholder="DeepSeek API Key"
+        /></label>
+        <div class="row">
+          <button type="button" id="dismiss">取消</button
+          ><button class="primary" type="submit">确认并运行</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        el = (tag, text = "", cls = "") => {
+          let n = document.createElement(tag);
+          n.textContent = text;
+          n.className = cls;
+          return n;
+        };
+      const variantNames = {
+        once: "单次生成",
+        agent: "单 Agent",
+        team: "修复 + 独立审查",
+      };
+      let info,
+        files = {},
+        trace = [],
+        hits = null,
+        tab = "diff",
+        currentFile = "",
+        busy = false,
+        control,
+        activeId = 0,
+        custom,
+        cachedTrace = [],
+        local = false,
+        patchUrl;
+      const titles = {
+        baseline: "复现失败测试",
+        search: "检索相关代码",
+        lookup: "补充检索",
+        read: "读取源码",
+        proposal: "生成补丁",
+        test: "运行公开测试",
+        review: "独立审查",
+        grade: "重新验收",
+        invalid: "参数检查失败",
+        error: "运行异常",
+      };
+      const states = {
+        passed: "验收通过",
+        failed_grade: "验收失败",
+        already_passed: "未复现缺陷",
+        error: "运行异常",
+        cancelled: "已停止",
+        invalid: "格式异常",
+        rejected: "未通过验证",
+      };
+      const last = (k) => trace.filter((r) => r.kind === k).at(-1)?.data;
+      function showTab(page) {
+        const table = page === "#bench";
+        $("work").hidden = table;
+        $("bench").hidden = !table;
+        $("benchLink").classList.toggle("on", table);
+        $("workLink").classList.toggle("on", !table);
+      }
+      window.addEventListener("hashchange", () => showTab(location.hash));
+      async function post(route, data, opts = {}) {
+        const res = await fetch("/api/" + route, {
+          method: "POST",
+          body: JSON.stringify(data),
+          headers: {
+            "Content-Type": "application/json",
+            "X-CodePilot": "lab",
+            ...(opts.key ? { "X-Flash-Key": opts.key } : {}),
+          },
+          signal: opts.signal,
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw Error(
+            typeof err.detail === "string"
+              ? err.detail
+              : "请检查文件、参数和问题描述",
+          );
+        }
+        return res;
+      }
+      function body() {
+        return {
+          task: local ? "" : $("pick").value,
+          issue: $("issue").value.trim(),
+          variant: $("variant").value,
+          files: local ? files : {},
+        };
+      }
+      function report(error) {
+        $("message").textContent = error.message || String(error);
+      }
+      function view(next) {
+        tab = next;
+        for (let id of ["source", "diff", "matches"])
+          $(id).classList.toggle("active", id === next);
+        const out = $("canvas");
+        out.replaceChildren();
+        if (next === "diff") {
+          const patch = last("proposal")?.diff;
+          if (!patch) {
+            out.append(
+              el("div", "还没有补丁。可先查看原始文件或检索结果。", "file"),
+            );
+            return;
+          }
+          for (const line of patch.trimEnd().split("\n")) {
+            if (line.startsWith("--- a/")) continue;
+            if (line.startsWith("+++ b/")) {
+              out.append(el("div", line.slice(6), "file"));
+              continue;
+            }
+            out.append(
+              el(
+                "span",
+                line,
+                "line " +
+                  (line.startsWith("+")
+                    ? "add"
+                    : line.startsWith("-")
+                      ? "sub"
+                      : line.startsWith("@@")
+                        ? "loc"
+                        : ""),
+              ),
+            );
+          }
+        } else if (next === "source") {
+          const selector = el("select");
+          selector.ariaLabel = "源码文件";
+          for (let name of Object.keys(files))
+            selector.add(new Option(name, name));
+          if (!files[currentFile]) currentFile = Object.keys(files)[0];
+          selector.value = currentFile;
+          selector.onchange = () => {
+            currentFile = selector.value;
+            view("source");
+          };
+          out.append(selector);
+          (files[currentFile] || "")
+            .split("\n")
+            .forEach((s, i) =>
+              out.append(
+                el("span", String(i + 1).padStart(3) + "   " + s, "line"),
+              ),
+            );
+        } else {
+          const list = hits ?? last("search")?.hits ?? [];
+          if (!list.length)
+            out.append(
+              el("div", "输入英文符号或关键词，再点击检索代码。", "file"),
+            );
+          for (const h of list) {
+            const item = el("article");
+            item.append(
+              el(
+                "b",
+                h.path +
+                  " : " +
+                  h.start +
+                  "–" +
+                  h.end +
+                  "   /   " +
+                  h.score.toFixed(3),
+              ),
+              el(
+                "pre",
+                h.text ||
+                  (files[h.path] || "")
+                    .split("\n")
+                    .slice(h.start - 1, h.end)
+                    .join("\n"),
+              ),
+            );
+            out.append(item);
+          }
+        }
+      }
+      function render() {
+        const recent = trace.at(-1),
+          status = last("finish")?.status,
+          final = last("grade"),
+          base = last("baseline"),
+          review = last("review"),
+          proposal = last("proposal");
+        $("runId").textContent = last("start")?.id || "";
+        $("repo").textContent =
+          Object.keys(files).length +
+          " 个 Python 文件" +
+          (last("search") ? " · " + last("search").chunks + " 个片段" : "");
+        $("status").textContent =
+          states[status] ||
+          (busy ? "运行中…" : last("error") ? "异常" : "就绪");
+        $("status").className =
+          "tag " + (status === "passed" ? "" : status ? "amber" : "slate");
+        $("metrics").replaceChildren();
+        for (let [k, v] of [
+          ["验收测试", final ? final.passed + "/" + final.total : "—"],
+          ["模型请求", recent?.turns ?? "—"],
+          ["Token", recent?.tokens?.toLocaleString() ?? "—"],
+          ["耗时", recent ? recent.seconds + "s" : "—"],
+        ]) {
+          let box = el("div", "", "metric");
+          box.append(el("small", k), el("b", v));
+          $("metrics").append(box);
+        }
+        const log = $("timeline");
+        const open = [...log.children].map((x) => x.open);
+        log.replaceChildren();
+        trace
+          .filter((e) => titles[e.kind])
+          .forEach((e, i) => {
+            const box = el("details"),
+              head = el("summary"),
+              d = e.data;
+            box.open = !!open[i];
+            const bad =
+              d.ok === false ||
+              d.approve === false ||
+              ["invalid", "error"].includes(e.kind);
+            let t =
+              titles[e.kind] +
+              (d.total
+                ? "  " + d.passed + "/" + d.total
+                : e.kind === "read"
+                  ? " · " + d.path.split("/").at(-1)
+                  : "");
+            head.append(
+              el("i", bad ? "!" : "✓", "tag " + (bad ? "amber" : "")),
+              el("span", t),
+              el("time", e.seconds + "s"),
+            );
+            box.append(
+              head,
+              el(
+                "pre",
+                d.output ||
+                  d.comment ||
+                  d.diff ||
+                  d.message ||
+                  JSON.stringify(d, null, 2),
+              ),
+            );
+            log.append(box);
+          });
+        if (!log.childElementCount)
+          log.append(
+            el(
+              "p",
+              busy
+                ? "正在启动 Docker 测试…"
+                : "选择任务后运行，或查看内置样例的历史记录。",
+              "muted",
+            ),
+          );
+        $("note").classList.toggle("warn", !!status && status !== "passed");
+        $("explain").textContent = last("error")
+          ? "任务提示"
+          : review
+            ? "审查意见 · " + (review.approve ? "批准" : "需修改")
+            : proposal
+              ? "修复说明"
+              : base?.ok
+                ? "当前测试均已通过"
+                : "本机项目";
+        $("detail").textContent =
+          last("error")?.message ||
+          review?.comment ||
+          proposal?.summary ||
+          (base?.ok
+            ? "请先补充能复现问题的测试。"
+            : "导入包含 pytest 测试的 Python 目录。可先在本机检索代码，确认后再调用模型。");
+        $("download").hidden = status !== "passed" || !proposal;
+        if (patchUrl) URL.revokeObjectURL(patchUrl);
+        if (!$("download").hidden) {
+          patchUrl = URL.createObjectURL(
+            new Blob([proposal.diff], { type: "text/plain" }),
+          );
+          $("download").href = patchUrl;
+        }
+        view(tab);
+      }
+      function replay() {
+        trace = cachedTrace.slice();
+        hits = null;
+        $("timeline").replaceChildren();
+        $("message").textContent = "";
+        $("mode").textContent = local ? "本地项目" : "历史回放";
+        tab = last("proposal") ? "diff" : "source";
+        currentFile = last("proposal")?.diff.split("\n")[0].slice(6) || "";
+        render();
+      }
+      async function select() {
+        const id = ++activeId,
+          task = $("pick").value;
+        local = task === "local";
+        $("back").hidden = local;
+        $("issue").readOnly = !local;
+        if (local) {
+          files = custom.files;
+          $("issue").value = custom.issue;
+          cachedTrace = [];
+        } else {
+          const res = await fetch(
+            "/api/study/" + task + "/" + $("variant").value,
+          );
+          if (!res.ok) throw Error("样例加载失败");
+          const data = await res.json();
+          if (id !== activeId) return;
+          files = data.files;
+          cachedTrace = data.trace;
+          $("issue").value = info.tasks[task].issue;
+        }
+        replay();
+      }
+      async function upload() {
+        const folder = $("folder"),
+          list = [...folder.files];
+        folder.value = "";
+        if (!list.length) return;
+        const snapshot = {},
+          decoder = new TextDecoder("utf-8", { fatal: true });
+        let total = 0;
+        for (const f of list) {
+          const path = f.webkitRelativePath.split("/").slice(1);
+          if (
+            !f.name.endsWith(".py") ||
+            path.some(
+              (p) =>
+                p.startsWith(".") ||
+                [
+                  "venv",
+                  "env",
+                  "dist",
+                  "runs",
+                  "build",
+                  "site-packages",
+                  "__pycache__",
+                  "node_modules",
+                ].includes(p),
+            )
+          )
+            continue;
+          if (
+            f.size > 128000 ||
+            (total += f.size) > 2000000 ||
+            Object.keys(snapshot).length >= 400
+          )
+            throw Error(
+              "仅支持 400 个文件以内、总计不超过 2 MB 的项目，单个文件限 128 KB",
+            );
+          snapshot[path.join("/")] = decoder.decode(await f.arrayBuffer());
+        }
+        if (!total) throw Error("未找到 Python 文件");
+        const label = "本地 · " + list[0].webkitRelativePath.split("/")[0];
+        if (!custom) $("pick").add(new Option(label, "local"));
+        custom = { files: snapshot, issue: "" };
+        $("pick").options[$("pick").length - 1].text = label;
+        $("pick").value = "local";
+        await select();
+        $("issue").focus();
+      }
+      function setBusy(flag) {
+        busy = flag;
+        for (const id of [
+          "pick",
+          "variant",
+          "run",
+          "import",
+          "back",
+          "search",
+          "issue",
+        ])
+          $(id).disabled = flag;
+        $("stop").hidden = !flag;
+        $("run").hidden = flag;
+      }
+      async function execute(key) {
+        control = new AbortController();
+        setBusy(true);
+        trace = [];
+        hits = null;
+        tab = "diff";
+        $("timeline").replaceChildren();
+        $("mode").textContent = "本次运行";
+        $("message").textContent = "";
+        render();
+        try {
+          const res = await post(
+            "repair",
+            { ...body(), consent: true },
+            { key, signal: control.signal },
+          );
+          key = "";
+          const stream = res.body
+            .pipeThrough(new TextDecoderStream())
+            .getReader();
+          let buf = "";
+          while (true) {
+            let { value, done } = await stream.read();
+            if (done) break;
+            buf += value;
+            const rows = buf.split("\n");
+            buf = rows.pop();
+            for (let row of rows)
+              if (row.trim()) {
+                const e = JSON.parse(row);
+                trace.push(e);
+                if (e.kind === "proposal") tab = "diff";
+              }
+            render();
+          }
+        } catch (e) {
+          report(
+            e.name === "AbortError"
+              ? "已请求停止，正在执行的单步可能仍需完成。"
+              : e,
+          );
+        } finally {
+          setBusy(false);
+          render();
+        }
+      }
+      function scores() {
+        const data = info.scores;
+        $("scores").href = URL.createObjectURL(
+          new Blob([JSON.stringify(data, null, 2)], {
+            type: "application/json",
+          }),
+        );
+        const table = el("table"),
+          head = el("tr"),
+          keys = Object.keys(variantNames);
+        for (const name of ["任务", ...Object.values(variantNames)])
+          head.append(el("th", name));
+        table.append(head);
+        const averages = keys.map((v) => {
+          let rows = data.filter((r) => r.variant === v);
+          return (
+            rows.reduce((n, r) => n + r.tokens, 0) / Math.max(rows.length, 1)
+          );
+        });
+        for (const [i, v] of keys.entries()) {
+          const rows = data.filter((r) => r.variant === v),
+            card = el("section", "", "card padded");
+          const meter = el("div", "", "meter"),
+            bar = el("div");
+          bar.style.width =
+            (averages[i] * 100) / (Math.max(...averages) || 1) + "%";
+          meter.append(bar);
+          card.append(
+            el("h2", variantNames[v]),
+            el(
+              "strong",
+              rows.filter((r) => r.status === "passed").length +
+                " / " +
+                rows.length +
+                " 通过",
+            ),
+            el(
+              "p",
+              "平均 " +
+                Math.round(averages[i]).toLocaleString() +
+                " Token · " +
+                (
+                  rows.reduce((n, r) => n + r.seconds, 0) /
+                  Math.max(rows.length, 1)
+                ).toFixed(2) +
+                " 秒",
+              "muted",
+            ),
+            meter,
+          );
+          $("cards").append(card);
+        }
+        for (let [task, item] of Object.entries(info.tasks)) {
+          const row = el("tr");
+          row.append(el("td", item.title));
+          for (let v of keys) {
+            let td = el("td"),
+              r = data.find((x) => x.variant === v && x.task === task);
+            if (r) {
+              let b = el(
+                "button",
+                (r.status === "passed" ? "✓ " : "× ") +
+                  r.seconds +
+                  "s  ·  " +
+                  r.tokens +
+                  " tokens",
+                "tag " + (r.status === "passed" ? "" : "amber"),
+              );
+              b.onclick = () => {
+                if (busy) return;
+                $("pick").value = task;
+                $("variant").value = v;
+                select().catch(report);
+                location.hash = "work";
+              };
+              td.append(b);
+            }
+            row.append(td);
+          }
+          table.append(row);
+        }
+        $("results").append(table);
+      }
+      async function init() {
+        info = await (await fetch("/api/studio")).json();
+        $("online").textContent = info.flash
+          ? "Flash 已配置"
+          : "DeepSeek Flash · 按次输入密钥";
+        for (let [id, t] of Object.entries(info.tasks))
+          $("pick").add(new Option(t.title, id));
+        $("pick").onchange = $("variant").onchange = () =>
+          select().catch(report);
+        $("issue").oninput = () => {
+          if (local) custom.issue = $("issue").value;
+        };
+        $("back").onclick = replay;
+        $("import").onclick = () => $("folder").click();
+        $("folder").onchange = () => upload().catch(report);
+        $("search").onclick = async () => {
+          try {
+            let text = prompt(
+              "输入函数名、报错或关键词，仅在本机检索。",
+              $("issue").value || "",
+            );
+            if (!text?.trim()) return;
+            const id = activeId,
+              data = await (
+                await post("search", { ...body(), issue: text })
+              ).json();
+            if (id !== activeId) return;
+            hits = data.hits;
+            $("message").textContent = hits.length ? "" : "没有匹配的代码片段";
+            view("matches");
+          } catch (e) {
+            report(e);
+          }
+        };
+        for (let id of ["diff", "source", "matches"])
+          $(id).onclick = () => view(id);
+        $("run").onclick = () => {
+          if (!$("issue").value.trim()) {
+            report("请先输入问题描述");
+            return;
+          }
+          $("promptKey").hidden = info.flash;
+          $("key").required = !info.flash;
+          $("confirm").showModal();
+        };
+        $("dismiss").onclick = () => $("confirm").close();
+        $("confirm").onclose = () => {
+          $("key").value = "";
+        };
+        $("confirmForm").onsubmit = (e) => {
+          e.preventDefault();
+          let key = $("key").value.trim();
+          $("confirm").close();
+          execute(key);
+        };
+        $("stop").onclick = () => control?.abort();
+        scores();
+        showTab(location.hash);
+        await select();
+      }
+      init().catch(report);
+    </script>
+  </body>
+</html>

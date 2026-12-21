@@ -1,0 +1,22 @@
+[project]
+name = "codepilot-lab"
+version = "1.0.0"
+description = "A test-driven coding agent for small Python bugs"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "pytest>=8,<10",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.32,<1",
+    "httpx>=0.27,<1",
+    "pocketflow==0.0.3",
+    "bm25s>=0.3,<1",
+]
+
+[project.optional-dependencies]
+mcp = [
+    "mcp>=1.12,<2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
